@@ -1,0 +1,38 @@
+# petrosub — the web app
+
+The web app on its own: the same page the Android and iOS builds wrap, kept here
+so it has a public link. One page, one question at a time: choose the language,
+where you play, how the picture reaches this device, what to translate into, where
+the subtitle appears and where the voice is heard — then press START TRANSLATING.
+
+## Open it
+
+`https://pedrammokarrami.github.io/petrosub-web/` serves this repository over
+https on GitHub Pages, so an iPhone opens it and can add it to the home screen.
+
+`.github/workflows/pages.yml` publishes the repository on every push. Pages must be
+turned on once in **Settings → Pages → Source: GitHub Actions**; nothing else is
+needed, and the workflow token cannot turn it on itself.
+
+## Run it here
+
+Serve the folder over http, for example `python3 -m http.server`, then open
+`http://localhost:8000/`.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | The page, the live screen, the sheet and the display window |
+| `styles.css` | The whole visual language |
+| `src/flow.js` | The setup as one state machine |
+| `src/main.js` | The page, the sheet, the translation and voice services |
+| `src/subtitle/*` | Capture, OCR, the pipeline, the session and the display channel |
+| `src/sound.js`, `src/particles.js`, `src/icons.js` | The ambient bed, the dust and the line icons |
+| `src/device.js` | What this device is: an iPhone, and the one install line it needs |
+| `src/i18n.js` | English and Persian strings |
+| `src/accounts.js`, `src/data.js` | The account list and the game list |
+
+The page is copied from the app repository (`universal-game-translator/`), which is
+the one copy: this repository is a publishing copy, and the app is built from there.
+Nothing is edited here by hand.

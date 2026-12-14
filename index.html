@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>petrosub</title>
+    <meta
+      name="description"
+      content="petrosub reads the game picture and shows the translated line: subtitles on this screen, in the language you chose."
+    />
+    <meta name="theme-color" content="#08090b" />
+    <!-- Installed from the home screen, it opens on its own, without browser chrome. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="petrosub" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  </head>
+  <body>
+    <canvas id="field" aria-hidden="true"></canvas>
+
+    <div class="app" id="app">
+      <header class="bar">
+        <p class="wordmark">PETROSUB</p>
+        <ol class="rail" id="stage-rail" aria-hidden="true"></ol>
+        <button type="button" id="sound" class="icon-btn" aria-pressed="false" data-i18n-label="soundOn">
+          <span class="icon" data-logo="mute"></span>
+        </button>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite"></main>
+    </div>
+
+    <section class="live" id="live" hidden aria-label="Live translation">
+      <div class="live__top">
+        <span class="pill" id="live-status" data-state="ready">READY</span>
+        <span class="live__meta" id="live-meta"></span>
+        <button type="button" id="live-settings" class="icon-btn" data-i18n-label="liveSettings" data-sheet-keep>
+          <span class="icon" data-logo="settings"></span>
+        </button>
+        <button type="button" id="live-exit" class="icon-btn" data-i18n-label="liveExit">
+          <span class="icon" data-logo="back"></span>
+        </button>
+      </div>
+
+      <div class="live__frame" id="live-frame" data-picture="false">
+        <video id="live-video" class="live__video" muted playsinline hidden></video>
+        <div class="live__placeholder" id="live-placeholder">
+          <p class="live__title" id="live-title">No picture yet</p>
+          <p class="live__hint" id="live-hint"></p>
+          <div class="live__actions">
+            <button type="button" id="live-share" class="btn primary" data-i18n="subShare">
+              Share screen
+            </button>
+            <button type="button" id="live-shot" class="btn ghost" data-i18n="subFile">
+              Read a screenshot
+            </button>
+            <button type="button" id="live-type" class="btn ghost" data-i18n="liveType" data-sheet-keep>
+              Type a line
+            </button>
+          </div>
+          <input id="live-file" type="file" accept="image/*" hidden />
+        </div>
+        <div class="live__grade" aria-hidden="true"></div>
+      </div>
+
+      <div class="live__subs" id="live-subs" aria-live="polite">
+        <p class="live__prev" id="live-prev" dir="auto" hidden></p>
+        <p class="live__src" id="live-source" dir="auto" hidden></p>
+        <p class="live__line sub-line" id="live-line" dir="auto" hidden></p>
+        <p class="live__meter" id="live-meter" aria-live="off"></p>
+      </div>
+
+      <div class="live__controls" id="live-controls">
+        <button type="button" id="live-pause" class="btn ghost" data-i18n="livePause">Pause</button>
+        <button type="button" id="live-history" class="btn ghost" data-i18n="liveHistory" data-sheet-keep>
+          History
+        </button>
+        <button type="button" id="live-display" class="btn ghost" data-i18n="liveDisplay" data-sheet-keep>
+          Display
+        </button>
+      </div>
+    </section>
+
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+      <div class="sheet__head">
+        <h2 id="sheet-title"></h2>
+        <button type="button" id="sheet-close" class="icon-btn" data-i18n-label="close">
+          <span class="icon" data-logo="close"></span>
+        </button>
+      </div>
+      <div class="sheet__body" id="sheet-body"></div>
+    </div>
+
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

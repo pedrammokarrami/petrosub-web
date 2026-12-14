@@ -1,0 +1,1395 @@
+/* petrosub — one page, one question at a time, one screen to read.
+ *
+ * Hybrid noir: void black, charcoal, one blood accent used rarely, a high-contrast
+ * serif for the question, a quiet sans for everything else, grain over the whole
+ * page, rain on the canvas behind it, and the subtitle as the brightest thing on
+ * the live screen. The grain never sits between a person and a word: it is noise at
+ * seven percent, under the contrast the type needs.
+ */
+:root {
+  color-scheme: dark;
+  --void: #08090b;
+  --charcoal: #202226;
+  --deep: #383a3f;
+  --off: #e8e8e8;
+  --muted: #999ca3;
+  --blood: #8e1722;
+  --line: rgba(232, 232, 232, 0.16);
+  --line-soft: rgba(232, 232, 232, 0.07);
+  --surface: rgba(32, 34, 38, 0.82);
+  --serif: "Bodoni 72", Didot, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --persian: "Vazirmatn", "SF Pro", Tahoma, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --fast: 160ms;
+  --slow: 260ms;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+/* On an iPhone the page is the app: no pinch zoom of type, no rubber band, and
+ * a row answers on touch, not with Safari's grey flash. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+button,
+input,
+select,
+a {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A screen that does not fit in the window scrolls, so the last answer and the
+ * buttons are always reachable; the live screen is the only fixed surface. */
+body {
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  color: var(--off);
+  font-family: var(--sans);
+  background:
+    radial-gradient(120% 80% at 50% 118%, rgba(142, 23, 34, 0.09), transparent 62%),
+    radial-gradient(90% 70% at 100% 108%, rgba(56, 58, 63, 0.5), transparent 58%),
+    linear-gradient(180deg, #0c0d10 0%, var(--void) 55%, #050506 100%);
+  background-attachment: fixed;
+}
+
+body.live-open {
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* Film grain: fine noise over everything, never bright enough to hurt a word. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--grain);
+  background-size: 140px 140px;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+}
+
+/* Vignette: the frame falls off at the edges, like a lens wide open. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+#field {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- the frame of the page ---------- */
+
+.app {
+  position: relative;
+  z-index: 2;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 16px)
+    clamp(20px, 5vw, 64px)
+    calc(env(safe-area-inset-bottom, 0px) + 8px);
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.wordmark {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  color: var(--off);
+  text-transform: uppercase;
+}
+
+.bar .icon-btn {
+  justify-self: end;
+}
+
+/* Six thin lines: what is answered is pale, the current question is white. */
+.rail {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rail li {
+  width: 18px;
+  height: 1px;
+  background: var(--line);
+  transition: background var(--slow) var(--ease), width var(--slow) var(--ease);
+}
+
+.rail li[data-done="true"] {
+  background: var(--muted);
+}
+
+.rail li[data-current="true"] {
+  width: 30px;
+  background: var(--off);
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+  transition: color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.icon-btn[aria-pressed="true"] {
+  color: var(--off);
+  border-color: var(--line);
+}
+
+.icon-btn:hover {
+  color: var(--off);
+}
+
+.icon {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.icon svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- one question at a time ---------- */
+
+.stage {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(10px, 2vh, 20px);
+  min-height: 0;
+  padding-block: clamp(14px, 3.5vh, 42px) 0;
+}
+
+/* The question sits in the middle of the screen; the actions stay put below it. */
+.stage__main {
+  display: grid;
+  align-content: center;
+  /* A list taller than the screen starts at its first row instead of its middle. */
+  align-content: safe center;
+  gap: clamp(14px, 2.4vh, 26px);
+  min-height: 0;
+  padding-block: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stage__ask {
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0 0 clamp(10px, 2vh, 18px);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.38em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.question {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(2.05rem, 6.4vw, 3.7rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #f4f4f4;
+  text-wrap: balance;
+}
+
+.hint {
+  margin: clamp(12px, 2vh, 18px) 0 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.62;
+}
+
+.stage__body {
+  min-height: 0;
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stage__foot {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: min(100%, 620px);
+  padding-block: 6px calc(env(safe-area-inset-bottom, 0px) + 6px);
+}
+
+/* ---------- one option, one row ---------- */
+
+.options {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 620px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  min-height: 52px;
+  padding: 13px 2px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  background: none;
+  color: var(--off);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    padding-inline-start var(--fast) var(--ease),
+    color var(--fast) var(--ease);
+}
+
+.options .option:last-child {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+/* The mark of a choice: a ring that fills with blood once it is made. */
+.option::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  margin-top: 7px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease);
+}
+
+/* A hairline that runs down a chosen row, the only red on the setup screen. */
+.option::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -2px;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--blood);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform var(--fast) var(--ease);
+}
+
+.option:hover,
+.option:focus-visible {
+  padding-inline-start: 12px;
+}
+
+.option:hover::before {
+  border-color: var(--muted);
+}
+
+.option[aria-checked="true"] {
+  color: #fff;
+}
+
+.option[aria-checked="true"]::before {
+  background: var(--blood);
+  border-color: var(--blood);
+  box-shadow: 0 0 0 1px var(--blood), inset 0 0 0 3px var(--void);
+}
+
+.option[aria-checked="true"]::after {
+  transform: scaleY(1);
+}
+
+.option[aria-disabled="true"],
+.option[disabled] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.option[aria-disabled="true"]::before,
+.option[disabled]::before {
+  border-style: dashed;
+}
+
+.option[aria-disabled="true"]:hover,
+.option[disabled]:hover {
+  padding-inline-start: 2px;
+}
+
+.option .name {
+  display: block;
+  font-size: 1.04rem;
+  letter-spacing: 0.01em;
+}
+
+.option .note {
+  display: block;
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.option .tag {
+  padding: 3px 8px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.option[data-status="unavailable"] .tag {
+  color: #b8454f;
+  border-color: rgba(142, 23, 34, 0.45);
+}
+
+/* A group of rows: what works here, then what a page cannot do. */
+.group-head {
+  margin: 22px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.options .group-head:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.search {
+  width: min(100%, 620px);
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(232, 232, 232, 0.045);
+  color: var(--off);
+  font: inherit;
+  font-size: 0.95rem;
+}
+
+.search::placeholder {
+  color: var(--muted);
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------- the confirmation ---------- */
+
+.summary {
+  margin: 0;
+  width: min(100%, 620px);
+}
+
+.summary > div {
+  display: grid;
+  grid-template-columns: minmax(84px, 130px) minmax(0, 1fr);
+  gap: 14px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.summary > div:last-child {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.summary dt {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--off);
+}
+
+.summary dd small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* How an iPhone installs the app: a quiet line, never a button that fails. */
+.install {
+  margin: 14px 0 0;
+  max-width: 44ch;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+/* ---------- the only two kinds of button ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: rgba(20, 21, 24, 0.72);
+  color: var(--off);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform var(--fast) var(--ease), background var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.btn.primary {
+  border-color: transparent;
+  background: var(--off);
+  color: #0a0b0d;
+}
+
+.btn.primary:active {
+  transform: scale(0.985);
+}
+
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.btn.ghost:hover {
+  color: var(--off);
+}
+
+.btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.btn:disabled:active {
+  transform: none;
+}
+
+/* Focus is always visible, with a pointer, a keyboard or a TV remote. */
+:focus-visible {
+  outline: 2px solid var(--off);
+  outline-offset: 3px;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--off);
+  outline-offset: 3px;
+}
+
+/* ---------- motion: the question rises, the answer falls away ---------- */
+
+.stage[data-anim="in"] .stage__ask,
+.stage[data-anim="in"] .stage__body,
+.stage[data-anim="in"] .stage__foot {
+  animation: rise var(--slow) var(--ease) both;
+}
+
+.stage[data-anim="in"] .stage__body {
+  animation-delay: 40ms;
+}
+
+.stage[data-anim="in"] .stage__foot {
+  animation-delay: 80ms;
+}
+
+.stage[data-anim="out"] {
+  animation: fall var(--fast) var(--ease) both;
+}
+
+/* The motion moves and sharpens the words; it never hides them, so a page that
+ * is painted without its animations (a background tab, a screenshot) still
+ * reads, and a person who cannot see motion loses nothing. */
+@keyframes rise {
+  from {
+    transform: translateY(10px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Nothing here starts or ends invisible: a page painted without its animations
+ * (a background tab, a screenshot, a paused animator) still shows every word. */
+@keyframes fall {
+  to {
+    transform: translateY(-10px);
+  }
+}
+
+/* ---------- the live screen ---------- */
+
+.live {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  background: #050506;
+}
+
+.live[hidden] {
+  display: none;
+}
+
+.live__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 10px)
+    clamp(12px, 3vw, 28px)
+    10px;
+  border-bottom: 1px solid var(--line-soft);
+  transition: opacity 500ms var(--ease);
+}
+
+.live__meta {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The status: a dot and a word, in the six states the session really has. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pill[data-state="listening"],
+.pill[data-state="translating"],
+.pill[data-state="paused"] {
+  color: var(--off);
+}
+
+.pill[data-state="translating"]::before {
+  background: var(--blood);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+
+.pill[data-state="error"],
+.pill[data-state="unsupported"] {
+  color: #c04a53;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* ---------- the picture the app is reading ---------- */
+
+.live__frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-color: #050506;
+}
+
+/* Four corner marks say where the picture will be, and nothing pretends to be it. */
+.live__frame::before {
+  content: "";
+  position: absolute;
+  inset: clamp(16px, 5vw, 54px);
+  pointer-events: none;
+  opacity: 0.6;
+  background:
+    linear-gradient(var(--line), var(--line)) left top / 18px 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) left top / 1px 18px no-repeat,
+    linear-gradient(var(--line), var(--line)) right top / 18px 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) right top / 1px 18px no-repeat,
+    linear-gradient(var(--line), var(--line)) left bottom / 18px 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) left bottom / 1px 18px no-repeat,
+    linear-gradient(var(--line), var(--line)) right bottom / 18px 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) right bottom / 1px 18px no-repeat;
+  transition: opacity 400ms var(--ease);
+}
+
+.live__frame[data-picture="true"]::before {
+  opacity: 0;
+}
+
+.live__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* A noir grade on a real picture: it stays the game, only quieter. */
+  filter: grayscale(0.4) contrast(1.06) brightness(0.86);
+}
+
+.live__grade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent 22%, transparent 72%, rgba(0, 0, 0, 0.7)),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.5) 100%);
+}
+
+.live__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(20px, 6vw, 40px);
+  text-align: center;
+}
+
+.live__title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 4.4vw, 2.3rem);
+  font-weight: 400;
+  color: #f0f0f0;
+}
+
+.live__hint {
+  margin: 0;
+  max-width: 42ch;
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+
+.live__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* ---------- the subtitle: the brightest words on the screen ---------- */
+
+.live__subs {
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  gap: 6px;
+  min-height: 18vh;
+  padding:
+    14px clamp(18px, 6vw, 90px)
+    10px;
+  text-align: center;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72) 55%);
+}
+
+.live__prev {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  opacity: 0.75;
+}
+
+.live__src {
+  margin: 0;
+  max-width: 60ch;
+  color: rgba(232, 232, 232, 0.55);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.live__line {
+  margin: 0;
+  max-width: 64ch;
+  font-family: var(--sans);
+  font-size: clamp(1.5rem, 4.4vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 6px 30px rgba(0, 0, 0, 0.6);
+  text-wrap: balance;
+}
+
+.live__line[data-size="s"] {
+  font-size: clamp(1.15rem, 3.2vw, 1.75rem);
+}
+
+.live__line[data-size="l"] {
+  font-size: clamp(1.95rem, 5.6vw, 3.2rem);
+}
+
+/* Persian is written right to left, with its own font and a taller line. */
+.live__line[dir="rtl"],
+.live__prev[dir="rtl"],
+.live__src[dir="rtl"],
+[dir="rtl"] .sub-line {
+  font-family: var(--persian);
+  line-height: 1.75;
+}
+
+.live__line[data-fresh="true"] {
+  animation: subtitleIn 180ms var(--ease) both;
+}
+
+@keyframes subtitleIn {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.live__meter {
+  margin: 0;
+  min-height: 1.1em;
+  color: var(--muted);
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- controls: there when they are wanted, gone when they are not ---------- */
+
+.live__controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 10px calc(env(safe-area-inset-bottom, 0px) + 6px);
+  border-top: 1px solid var(--line-soft);
+  transition: opacity 500ms var(--ease);
+}
+
+.live__controls .btn {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.64rem;
+  letter-spacing: 0.16em;
+}
+
+.live[data-idle="true"] .live__controls,
+.live[data-idle="true"] .live__top {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- the sheet: settings, history and the display code ---------- */
+
+.sheet {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  max-height: 88dvh;
+  border-radius: 20px 20px 0 0;
+  border-top: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(26, 27, 30, 0.99), rgba(9, 10, 12, 0.99));
+  box-shadow: 0 -30px 90px rgba(0, 0, 0, 0.75);
+  animation: sheetIn 240ms var(--ease) both;
+}
+
+.sheet[hidden] {
+  display: none;
+}
+
+@keyframes sheetIn {
+  from {
+    transform: translateY(22px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px clamp(16px, 4vw, 22px) 12px;
+  border-bottom: 1px solid var(--line-soft);
+  /* Opaque, so the body never shows through it while the sheet scrolls. */
+  background: #191a1d;
+  border-radius: 20px 20px 0 0;
+}
+
+.sheet__head h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.24rem;
+  font-weight: 400;
+  color: var(--off);
+}
+
+.sheet__body {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 4px clamp(16px, 4vw, 22px) calc(env(safe-area-inset-bottom, 0px) + 22px);
+}
+
+.set {
+  display: grid;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.set:first-child {
+  border-top: 0;
+}
+
+.set__label,
+.set > span {
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.set select,
+.set input[type="url"],
+.set input[type="search"],
+.set input[type="text"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgba(232, 232, 232, 0.05);
+  color: var(--off);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.set select option {
+  background: var(--charcoal);
+  color: var(--off);
+}
+
+.set .note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+
+.set .note.error {
+  color: #c04a53;
+}
+
+.set textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 12px 14px;
+  resize: vertical;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgba(232, 232, 232, 0.05);
+  color: var(--off);
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.set textarea[dir="rtl"],
+.set textarea:lang(fa) {
+  font-family: var(--persian);
+}
+
+.set input[type="range"] {
+  width: 100%;
+  margin: 0;
+  accent-color: var(--off);
+}
+
+/* A pair of controls on one line, never wrapping into a second row on a phone. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A setting nested in another is one row, not a second section. */
+.set .set {
+  padding-top: 4px;
+  border-top: 0;
+}
+
+.live__meter.error {
+  color: #c04a53;
+}
+
+/* The typed line is read at the subtitle size, inside the sheet. */
+.sheet .live__line {
+  font-size: clamp(1.15rem, 4vw, 1.6rem);
+  line-height: 1.6;
+  text-shadow: none;
+}
+
+/* A segmented choice, for a size or an on/off pair. */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--line-soft);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.seg button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.76rem;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed="true"] {
+  background: var(--off);
+  color: #0a0b0d;
+}
+
+/* The pairing code and the capability rows. */
+.code {
+  margin: 0;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1.5rem;
+  letter-spacing: 0.3em;
+  color: var(--off);
+}
+
+.caps {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.caps li {
+  display: grid;
+  grid-template-columns: minmax(0, 6.6rem) minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 0.86rem;
+  color: var(--off);
+}
+
+.caps li:last-child {
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.caps .cap-state {
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.code--sm {
+  font-size: 0.86rem;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.caps .cap-state[data-state="ready"] {
+  color: var(--off);
+}
+
+.caps .cap-state[data-state="unsupported"] {
+  color: #b8454f;
+}
+
+/* One line of the dialogue history. */
+.hist {
+  display: grid;
+  gap: 3px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-soft);
+  text-align: start;
+}
+
+.hist:first-child {
+  border-top: 0;
+}
+
+.hist .hist__src {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.hist .hist__line {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--off);
+}
+
+.hist .hist__line[dir="rtl"] {
+  font-family: var(--persian);
+  line-height: 1.8;
+}
+
+.hist .hist__note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* ---------- the display window (?sub=CODE) ---------- */
+
+.display {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding:
+    calc(env(safe-area-inset-top, 0px) + 16px)
+    clamp(18px, 5vw, 56px)
+    calc(env(safe-area-inset-bottom, 0px) + 18px);
+  background: #040405;
+  color: var(--off);
+}
+
+.display__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.62rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgba(232, 232, 232, 0.4);
+  transition: opacity 700ms var(--ease);
+}
+
+.display__back {
+  color: inherit;
+  text-decoration: none;
+}
+
+.display__back:hover {
+  color: var(--off);
+}
+
+.display__lines {
+  display: grid;
+  align-content: end;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: hidden;
+}
+
+.display__item {
+  display: grid;
+  gap: 4px;
+}
+
+.display__item .sub-src {
+  margin: 0;
+  color: rgba(232, 232, 232, 0.4);
+  font-size: 0.92rem;
+}
+
+.display__item .sub-line {
+  margin: 0;
+  font-size: clamp(2rem, 4.6vw, 3.4rem);
+  line-height: 1.4;
+  color: #fff;
+}
+
+.display__note {
+  margin: 0;
+  color: rgba(232, 232, 232, 0.5);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+/* ---------- a wide screen, and a television across the room ---------- */
+
+@media (min-width: 900px) {
+  .stage {
+    padding-block: clamp(30px, 7vh, 90px) 0;
+  }
+
+  .options,
+  .search,
+  .summary,
+  .stage__foot {
+    width: min(100%, 720px);
+  }
+
+  .question {
+    font-size: clamp(2.6rem, 3.4vw, 4rem);
+  }
+
+  .sheet {
+    inset: 0;
+    margin: auto;
+    width: min(92vw, 660px);
+    height: fit-content;
+    max-height: 84dvh;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.8);
+    animation: dialogIn 220ms var(--ease) both;
+  }
+
+  @keyframes dialogIn {
+    from {
+      transform: scale(0.985);
+    }
+    to {
+      transform: none;
+    }
+  }
+}
+
+/* A television is seen from a sofa: bigger type, safe margins, no hover. */
+@media (min-width: 1000px) and (pointer: coarse), (min-width: 1280px) {
+  body {
+    font-size: 19px;
+  }
+
+  .app {
+    padding-inline: clamp(40px, 6vw, 110px);
+  }
+
+  .question {
+    font-size: clamp(3rem, 3.4vw, 4.4rem);
+  }
+
+  .option {
+    min-height: 68px;
+    padding-block: 20px;
+  }
+
+  .option .name {
+    font-size: 1.2rem;
+  }
+
+  .option .note {
+    font-size: 0.9rem;
+  }
+
+  .btn {
+    min-height: 58px;
+    padding-inline: 32px;
+    font-size: 0.78rem;
+  }
+
+  .live__line {
+    font-size: clamp(2.4rem, 3.2vw, 3.6rem);
+  }
+
+  .live__controls .btn {
+    min-height: 52px;
+  }
+
+  .display__item .sub-line {
+    font-size: clamp(3rem, 4vw, 4.6rem);
+  }
+}
+
+/* With no pointer there is no hover: a row changes only on focus. */
+@media (hover: none) {
+  .option:hover {
+    padding-inline-start: 2px;
+  }
+
+  .option:hover::before {
+    border-color: var(--line);
+  }
+
+  .option:focus-visible {
+    padding-inline-start: 12px;
+  }
+}
+
+/* ---------- Persian: the page turns around, the subtitle keeps its own run ---------- */
+
+[dir="rtl"] .question,
+[dir="rtl"] .hint,
+[dir="rtl"] .option,
+[dir="rtl"] .summary,
+[dir="rtl"] .sheet__body {
+  text-align: start;
+}
+
+[dir="rtl"] .question,
+[dir="rtl"] .live__title {
+  font-family: var(--persian);
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+
+[dir="rtl"] .hint,
+[dir="rtl"] .install,
+[dir="rtl"] .option .note,
+[dir="rtl"] .option .name,
+[dir="rtl"] .summary dd small,
+[dir="rtl"] .set .note,
+[dir="rtl"] .live__hint,
+[dir="rtl"] .hist__line {
+  font-family: var(--persian);
+  line-height: 1.85;
+}
+
+/* Persian and Arabic are written without the wide tracking Latin needs. */
+[dir="rtl"] .eyebrow,
+[dir="rtl"] .group-head,
+[dir="rtl"] .option .tag,
+[dir="rtl"] .summary dt,
+[dir="rtl"] .caps .cap-state,
+[dir="rtl"] .pill,
+[dir="rtl"] .btn {
+  letter-spacing: 0.06em;
+}
+
+/* ---------- nothing moves when a person asked for that ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .live__line[data-fresh="true"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A hidden thing is absent, never a transparent thing that still catches taps. */
+[hidden] {
+  display: none !important;
+}

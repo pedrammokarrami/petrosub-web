@@ -27,7 +27,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Turns Pages on with the GitHub Actions source the first time, so a push
+      # publishes without a click in the settings. A token that is not allowed to
+      # do that says so, and then the one setting below turns it on instead.
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
 
       - uses: actions/upload-pages-artifact@v3
         with:

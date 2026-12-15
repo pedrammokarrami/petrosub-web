@@ -37,6 +37,18 @@ const STRINGS = {
     searchEmpty: 'Nothing matches that.',
     groupWorks: 'Works on this device',
     groupUnavailable: 'Not possible from this page',
+    guideOpen: 'Second-account guide',
+    guideTitle: 'Play on a second account',
+    guideLead:
+      'Remote Play takes the controller as soon as you sign in with your main account. A second account only watches the picture, and the game stays in your hands.',
+    guideStep1: 'Make a free account on playstation.com with another email.',
+    guideStep2:
+      'On the PS5, add it with Add User as a regular user, not a guest, and sign in once; Settings → System → Remote Play must be on.',
+    guideStep3:
+      'In Sony’s own Remote Play app, sign in with that second account and stream this PS5.',
+    guideStep4:
+      'Start the game with your main account on the PS5, then bring that picture here with Share this screen.',
+    guideSafe: 'Your password never reaches this page: the sign-in happens in Sony’s own app.',
     stateWorks: 'works',
     stateSetup: 'needs setup',
     stateUnavailable: 'not here',
@@ -247,6 +259,17 @@ const STRINGS = {
     searchEmpty: 'چیزی با این نام پیدا نشد.',
     groupWorks: 'روی این دستگاه کار می‌کند',
     groupUnavailable: 'از این صفحه ممکن نیست',
+    guideOpen: 'راهنمای اکانت دوم',
+    guideTitle: 'با اکانت دوم بازی کنید',
+    guideLead:
+      'اگر با اکانت اصلی وارد شوید، Remote Play کنترلر را از شما می‌گیرد. اکانت دوم فقط تصویر را می‌بیند و بازی در دست خودتان می‌ماند.',
+    guideStep1: 'در playstation.com با ایمیل دیگر یک اکانت مجانی بسازید.',
+    guideStep2:
+      'روی PS5 آن را با Add User به‌عنوان کاربر معمولی (نه مهمان) اضافه کنید و یک بار وارد شوید؛ Settings → System → Remote Play باید روشن باشد.',
+    guideStep3: 'در اپ Remote Play خود سونی با همان اکانت دوم وارد شوید و این PS5 را پخش کنید.',
+    guideStep4:
+      'بازی را با اکانت اصلی روی PS5 شروع کنید، بعد همان تصویر را با Share this screen به اینجا بیاورید.',
+    guideSafe: 'رمز شما هرگز به این صفحه نمی‌رسد: ورود در اپ خود سونی انجام می‌شود.',
     stateWorks: 'کار می‌کند',
     stateSetup: 'نیازمند راه‌اندازی',
     stateUnavailable: 'ممکن نیست',

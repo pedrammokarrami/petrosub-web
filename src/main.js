@@ -227,6 +227,31 @@ function optionHtml(stage, option, value) {
   </button>`;
 }
 
+/**
+ * A PlayStation gets a guide, because only a PlayStation has the second account:
+ * Remote Play takes the controller when the main account signs in, and a second
+ * account watches the picture instead. The guide is words a person follows, not a
+ * sign-in this page cannot do.
+ */
+function guideButton() {
+  const platform = PLATFORMS.find((option) => option.id === state.setup.platform);
+  if (platform?.family !== 'console') return '';
+  if (platform.id !== 'ps5' && platform.id !== 'ps4') return '';
+  return ` <button type="button" id="stage-guide" class="guide-open" data-sheet-keep>${esc(
+    t('guideOpen')
+  )}</button>`;
+}
+
+/** The second-account steps, in the order Sony's own app takes them. */
+function guideHtml() {
+  const steps = [1, 2, 3, 4]
+    .map((n) => `<li><span class="guide-n">${n}</span><p>${esc(t(`guideStep${n}`))}</p></li>`)
+    .join('');
+  return `<p class="note">${esc(t('guideLead'))}</p>
+    <ol class="guide">${steps}</ol>
+    <p class="note">${esc(t('guideSafe'))}</p>`;
+}
+
 function optionsHtml(stage) {
   const rows = filteredOptions(stage);
   const value = valueOf(stage, state.setup);
@@ -243,7 +268,11 @@ function optionsHtml(stage) {
       .map((option) => optionHtml(stage, option, value))
       .join('')}</div>`;
   return `${works.length ? `<p class="group-head">${esc(t('groupWorks'))}</p>${list(works)}` : ''}
-    ${rest.length ? `<p class="group-head">${esc(t('groupUnavailable'))}</p>${list(rest)}` : ''}`;
+    ${
+      rest.length
+        ? `<p class="group-head">${esc(t('groupUnavailable'))}${guideButton()}</p>${list(rest)}`
+        : ''
+    }`;
 }
 
 function stageHtml(stage) {
@@ -564,6 +593,10 @@ function settingsHtml() {
     </div>`;
 }
 
+function openGuide() {
+  sheet.open({ title: t('guideTitle'), html: guideHtml() });
+}
+
 function openSettings() {
   // The live module holds the capability rows (it knows the loaded engine).
   sheet.open({
@@ -754,6 +787,7 @@ function bindStage() {
     }
     if (event.target.closest('#stage-back')) return go(previousStage(ui.stage));
     if (event.target.closest('#stage-continue')) return go(nextStage(ui.stage));
+    if (event.target.closest('#stage-guide')) return openGuide();
     if (event.target.closest('#stage-edit')) return go('language');
     if (event.target.closest('#stage-start')) return startLive();
   });

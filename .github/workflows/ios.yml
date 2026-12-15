@@ -1,0 +1,46 @@
+name: iOS app (xtool)
+
+# The iPhone app, built on a Mac runner with xtool (no Xcode project build and no
+# Apple ID) and put on a public release, so the .ipa has a direct https address
+# that opens on the phone. The build is unsigned: iOS installs it only after it is
+# signed with the owner's own Apple ID (Sideloadly, AltStore, SideStore) or with a
+# signing service. Nothing here signs or installs anything.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # macOS brings the iOS SDK and toolchain with Xcode, so xtool neither asks for
+      # a login nor builds its own Darwin SDK. This is the install the xtool guide
+      # documents for macOS.
+      - name: Install xtool
+        run: |
+          brew install xtool-org/tap/xtool
+          xtool --help
+
+      # Package.swift and xtool.yml name the app, its bundle id and the web UI files;
+      # `--ipa` leaves only the packed app in xtool/petrosub.ipa.
+      - name: Build the app and its .ipa
+        run: xtool dev build --ipa
+
+      # One release, replaced on every build: the newest .ipa always sits at
+      # https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub.ipa
+      - name: Publish the .ipa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ios-build --yes --cleanup-tag || true
+          gh release create ios-build xtool/petrosub.ipa \
+            --title "petrosub for iPhone" \
+            --notes "Unsigned .ipa built with xtool. On the iPhone tap the file to download it, then sign it with your own Apple ID (Sideloadly, AltStore or SideStore) to install it."

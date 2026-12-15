@@ -1,0 +1,18 @@
+# The iOS app as xtool bundles it: `xtool dev build --ipa` in this folder.
+#
+# The bundle id, the icon and the web UI files are named here; the Swift sources
+# come from the package in Package.swift, so the Xcode project and xtool build the
+# same code and the same page. `infoPath` is a small plist of its own, never the
+# Xcode project's: xtool fills the bundle id, the executable and the version
+# itself, and merges only what it is given here.
+version: 1
+bundleID: app.petrosub
+product: petrosub
+infoPath: ios/petrosub/Info-xtool.plist
+iconPath: apple-touch-icon.png
+resources:
+  - index.html
+  - styles.css
+  - manifest.webmanifest
+  - favicon.png
+  - src

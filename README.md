@@ -14,6 +14,17 @@ https on GitHub Pages, so an iPhone opens it and can add it to the home screen.
 turned on once in **Settings → Pages → Source: GitHub Actions**; nothing else is
 needed, and the workflow token cannot turn it on itself.
 
+## The iPhone app (.ipa)
+
+`.github/workflows/ios.yml` installs xtool on a Mac runner, builds the same page as
+an iPhone app and puts the `.ipa` on a release, so it has a direct link:
+
+`https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub.ipa`
+
+The build is unsigned. iOS installs it only after it is signed with an Apple ID —
+free through Sideloadly, AltStore or SideStore (the app then lasts 7 days), or paid
+through a developer account or a signing service.
+
 ## Run it here
 
 Serve the folder over http, for example `python3 -m http.server`, then open

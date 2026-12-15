@@ -1,0 +1,5 @@
+# xtool and SwiftPM build products
+/xtool/
+/.build/
+/.swiftpm/
+/.sourcekit-lsp/

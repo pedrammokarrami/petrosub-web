@@ -3,10 +3,11 @@
  * Only the app's own files are cached; translation and voice requests always go
  * to the network and are never cached.
  */
-const CACHE = 'petrosub-shell-v3';
+const CACHE = 'petrosub-shell-v4';
 const SHELL = [
   './',
   './index.html',
+  './version.json',
   './styles.css',
   './manifest.webmanifest',
   './favicon.png',

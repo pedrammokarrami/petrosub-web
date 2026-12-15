@@ -30,6 +30,7 @@ Serve the folder over http, for example `python3 -m http.server`, then open
 | `src/subtitle/*` | Capture, OCR, the pipeline, the session and the display channel |
 | `src/sound.js`, `src/particles.js`, `src/icons.js` | The ambient bed, the dust and the line icons |
 | `src/device.js` | What this device is: an iPhone, and the one install line it needs |
+| `version.json` | The build stamp: a phone that kept an older copy reloads itself when a newer build is published, so bump it with every change here |
 | `src/i18n.js` | English and Persian strings |
 | `src/accounts.js`, `src/data.js` | The account list and the game list |
 

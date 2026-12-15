@@ -945,6 +945,37 @@ function registerShell() {
   });
 }
 
+/**
+ * A phone keeps the copy of the page it opened, so a build published while that
+ * copy sits in the background is noticed when it comes back: the version file is
+ * asked for once more, and only a different version reloads the page. A phone that
+ * is offline keeps the copy it has. Bump `version.json` with every change here.
+ */
+const VERSION_URL = 'version.json';
+let build = null;
+
+async function readBuild() {
+  try {
+    const response = await fetch(`${VERSION_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return typeof data.build === 'string' ? data.build : null;
+  } catch (error) {
+    return null; // offline: this copy stays, and nothing is reloaded
+  }
+}
+
+function watchBuild() {
+  readBuild().then((value) => {
+    build = value;
+  });
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState !== 'visible' || !build) return;
+    const fresh = await readBuild();
+    if (fresh && fresh !== build) location.reload();
+  });
+}
+
 function init() {
   // A display window (?sub=CODE) shows the mirrored lines and nothing else.
   if (mountDisplay()) return;
@@ -954,6 +985,7 @@ function init() {
   bindEvents();
   bindTvRemote();
   registerShell();
+  watchBuild();
   go(resumeStage());
 }
 

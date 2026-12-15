@@ -19,7 +19,7 @@ needed, and the workflow token cannot turn it on itself.
 `.github/workflows/ios.yml` installs xtool on a Mac runner, builds the same page as
 an iPhone app and puts the `.ipa` on a release, so it has a direct link:
 
-`https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub.ipa`
+`https://github.com/pedrammokarrami/petrosub-web/releases/download/ios-build/petrosub.ipa`
 
 The build is unsigned. iOS installs it only after it is signed with an Apple ID —
 free through Sideloadly, AltStore or SideStore (the app then lasts 7 days), or paid
@@ -29,7 +29,7 @@ through a developer account or a signing service.
 
 `.github/workflows/android.yml` builds the debug APK and puts it on a release:
 
-`https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub-android.apk`
+`https://github.com/pedrammokarrami/petrosub-web/releases/download/android-build/petrosub-android.apk`
 
 Android installs it directly from that link (allow "install unknown apps"). The app
 records this device's own screen and draws the translated line in an overlay over

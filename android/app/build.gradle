@@ -1,0 +1,67 @@
+plugins {
+  id 'com.android.application'
+}
+
+android {
+  namespace 'app.petrosub'
+  compileSdk 34
+
+  defaultConfig {
+    applicationId 'app.petrosub'
+    minSdk 26
+    targetSdk 34
+    versionCode 1
+    versionName '1.0'
+  }
+
+  buildTypes {
+    debug {
+      applicationIdSuffix '.debug'
+      versionNameSuffix '-debug'
+    }
+    release {
+      minifyEnabled false
+    }
+  }
+
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+
+  sourceSets {
+    main {
+      // Filled by syncWebAssets from the repository root.
+      assets.srcDirs += ['build/web-assets']
+    }
+  }
+}
+
+dependencies {
+  implementation 'androidx.webkit:webkit:1.11.0'
+}
+
+def webRoot = rootProject.projectDir.parentFile
+
+/**
+ * One source of truth: the web app in the repository root is copied into
+ * assets/www for every build, so the APK never carries a stale copy of the UI.
+ * index.html, styles.css, manifest.webmanifest, sw.js, the icons and src/ ship
+ * inside the app; the Universal Game Translator folder stays out.
+ */
+def syncWebAssets = tasks.register('syncWebAssets', Sync) {
+  from(webRoot) {
+    include 'index.html'
+    include 'styles.css'
+    include 'manifest.webmanifest'
+    include 'sw.js'
+    include 'favicon.png'
+    include 'apple-touch-icon.png'
+    include 'src/**'
+  }
+  into layout.buildDirectory.dir('web-assets/www')
+}
+
+tasks.named('preBuild') {
+  dependsOn syncWebAssets
+}

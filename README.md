@@ -25,6 +25,18 @@ The build is unsigned. iOS installs it only after it is signed with an Apple ID 
 free through Sideloadly, AltStore or SideStore (the app then lasts 7 days), or paid
 through a developer account or a signing service.
 
+## The Android app (.apk)
+
+`.github/workflows/android.yml` builds the debug APK and puts it on a release:
+
+`https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub-android.apk`
+
+Android installs it directly from that link (allow "install unknown apps"). The app
+records this device's own screen and draws the translated line in an overlay over
+the game, so the game can run in PlayStation Remote Play or the Xbox app on the same
+phone. It does not sign in to a PSN or Xbox account: that sign-in happens in Sony's
+and Microsoft's own apps, and this app only reads the picture.
+
 ## Run it here
 
 Serve the folder over http, for example `python3 -m http.server`, then open

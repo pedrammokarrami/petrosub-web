@@ -3,3 +3,8 @@
 /.build/
 /.swiftpm/
 /.sourcekit-lsp/
+
+# Gradle and Android build products
+/android/.gradle/
+/android/build/
+/android/app/build/

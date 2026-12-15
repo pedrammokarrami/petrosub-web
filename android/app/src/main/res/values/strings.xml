@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">petrosub</string>
+  <string name="screen_channel">Screen reading</string>
+  <string name="screen_notice">Reading the screen for subtitles</string>
+</resources>

@@ -1,0 +1,55 @@
+name: Android APK
+
+# The Android app: the same page in a WebView, plus what a page cannot do on a
+# phone — record this device's screen while the game is open in another app
+# (PlayStation Remote Play, the Xbox app) and draw the translated line over it.
+# The debug APK is signed with the debug key, so Android installs it directly
+# from a link and the release below gives it one.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # The runner image already contains the Android SDK in $ANDROID_HOME; only
+      # the platform this project compiles against has to be added.
+      - name: Install Android platform 34
+        run: |
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      # One release, replaced on every build: the newest APK always sits at
+      # https://github.com/pedrammokarrami/petrosub-web/releases/latest/download/petrosub-android.apk
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk petrosub-android.apk
+          gh release delete android-build --yes --cleanup-tag || true
+          gh release create android-build petrosub-android.apk \
+            --title "petrosub for Android" \
+            --notes "Debug APK. Install it on the phone, allow screen recording and drawing over other apps, open the game in PlayStation Remote Play or the Xbox app, and the translated line is drawn over it."

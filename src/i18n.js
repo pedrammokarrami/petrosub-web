@@ -199,6 +199,8 @@ const STRINGS = {
     subFile: 'Read a screenshot',
     subIdle: 'Nothing is being read yet.',
     subDeny: 'Screen sharing was refused or closed.',
+    subNativeNote:
+      'Recording this screen. Open the game in Remote Play (or the Xbox app): every new line shows here and over the game.',
     subSecure: 'Screen capture needs https or localhost.',
     subOcrLoading: 'Loading the OCR engine; the first use downloads it.',
     subOcrFail: 'The OCR engine did not load. Check the connection and try again.',
@@ -420,6 +422,8 @@ const STRINGS = {
     subFile: 'خواندن یک تصویر',
     subIdle: 'هنوز چیزی خوانده نمی‌شود.',
     subDeny: 'اشتراک صفحه رد شد یا بسته شد.',
+    subNativeNote:
+      'در حال ضبط همین صفحه. بازی را در Remote Play (یا اپ Xbox) باز کنید: هر خط تازه اینجا و روی تصویر بازی نشان داده می‌شود.',
     subSecure: 'ضبط تصویر به https یا localhost نیاز دارد.',
     subOcrLoading: 'موتور OCR بارگذاری می‌شود؛ بار اول دانلود می‌شود.',
     subOcrFail: 'موتور OCR بارگذاری نشد. اتصال را بررسی کنید و دوباره امتحان کنید.',

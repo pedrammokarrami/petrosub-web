@@ -11,7 +11,14 @@ import { setLang, t } from '../i18n.js';
 import { targetDir } from '../flow.js';
 import { createPipeline } from './pipeline.js';
 import { describeCapabilities } from './capabilities.js';
-import { displaySupport, imageSupport, readImage, startScreenCapture } from './capture.js';
+import {
+  displaySupport,
+  frameBlob,
+  imageSupport,
+  nativeBridge,
+  readImage,
+  startScreenCapture
+} from './capture.js';
 import {
   createCode,
   channelName,
@@ -96,6 +103,8 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     timer: null,
     paused: false,
     erased: false,
+    busy: false,
+    pending: '',
     picked: null,
     engine: null,
     pipeline: createPipeline({
@@ -190,6 +199,19 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     el.hint.hidden = true;
   }
 
+  /** A frame the Android app recorded: it is the picture being read, drawn as it is. */
+  function showFramed(url) {
+    if (ui.picked) {
+      URL.revokeObjectURL(ui.picked);
+      ui.picked = null;
+    }
+    el.frame.style.backgroundImage = `url("${url}")`;
+    el.frame.dataset.picture = 'true';
+    el.video.hidden = true;
+    el.placeholder.hidden = true;
+    el.hint.hidden = true;
+  }
+
   function clearPicture() {
     el.video.srcObject = null;
     el.video.hidden = true;
@@ -218,6 +240,27 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     }
     el.prev.textContent = before ? before.target : '';
     if (!items.length) paintNotice(t('liveEmpty'));
+    paintOverlay(items);
+  }
+
+  /**
+   * On Android the same line is drawn over the game by the app's own overlay window,
+   * so the player can stay in Remote Play and still read it. Nothing is drawn when
+   * the line has nowhere to go, and an app build without the overlay is simply quiet.
+   */
+  function paintOverlay(items) {
+    const bridge = nativeBridge();
+    if (!bridge || typeof bridge.showSubtitle !== 'function') return;
+    const last = items[items.length - 1];
+    try {
+      if (!last || !last.target) {
+        if (typeof bridge.hideSubtitle === 'function') bridge.hideSubtitle();
+        return;
+      }
+      bridge.showSubtitle(last.target, targetDir(settings().target || 'fa'));
+    } catch (error) {
+      /* the bridge is gone, or this build has no overlay */
+    }
   }
 
   function publish(items) {
@@ -310,8 +353,54 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
       ui.capture = null;
     }
     clearPicture();
+    paintOverlay([]);
     if (reason) paintNotice(t(reason), true);
     paintStatus();
+  }
+
+  /** One frame the app recorded: it is drawn, and read as soon as the last read ends. */
+  function receivedFrame(url) {
+    if (!ui.capture || ui.erased) return;
+    showFramed(url);
+    ui.pending = url;
+    if (ui.paused || ui.busy) return;
+    drainFrame();
+  }
+
+  async function drainFrame() {
+    if (ui.busy || !ui.pending || ui.erased) return;
+    const url = ui.pending;
+    ui.pending = '';
+    ui.busy = true;
+    try {
+      const blob = await frameBlob(url);
+      if (blob && ui.capture && !ui.paused && !ui.erased) await readFrame(blob);
+    } finally {
+      ui.busy = false;
+    }
+    if (ui.pending && ui.capture && !ui.paused && !ui.erased) drainFrame();
+  }
+
+  /** The app's own recorder started, was refused, or was stopped by the system. */
+  function captureState(state) {
+    if (!ui.capture || ui.erased) return;
+    if (state === 'denied') {
+      ui.capture.stop();
+      ui.capture = null;
+      move({ type: 'fail', code: 'denied' });
+      clearPicture();
+      paintNotice(t('subDeny'), true);
+      paintStatus();
+      return;
+    }
+    if (state === 'stopped') {
+      ui.capture.stop();
+      ui.capture = null;
+      move({ type: 'stop' });
+      clearPicture();
+      paintNotice(t('subIdle'));
+      paintStatus();
+    }
   }
 
   async function startReading() {
@@ -324,7 +413,10 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     paintNotice('');
     let capture;
     try {
-      capture = await startScreenCapture();
+      capture = await startScreenCapture({
+        onFrame: receivedFrame,
+        onState: captureState
+      });
     } catch (error) {
       move({ type: 'fail', code: error.message });
       paintNotice(t(error.message === 'secure' ? 'subSecure' : 'subDeny'), true);
@@ -332,6 +424,18 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     }
     ui.capture = capture;
     ui.paused = false;
+    ui.busy = false;
+    ui.pending = '';
+
+    if (capture.native) {
+      // The app records the screen and sends each frame itself: there is no stream
+      // to tick, and the game can be open in another app while it does.
+      move({ type: 'frame' });
+      paintNotice(t('subNativeNote'));
+      paintStatus();
+      return;
+    }
+
     showPicture(capture.stream);
     move({ type: 'frame' });
     paintNotice(t('subIdle'));
@@ -369,6 +473,11 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
     ui.paused = false;
     move({ type: 'resume' });
     paintNotice('');
+    if (ui.capture.native) {
+      // The app keeps sending frames while paused; the newest one is read now.
+      if (ui.pending) drainFrame();
+      return;
+    }
     const tick = async () => {
       if (!ui.capture || ui.paused || ui.erased) return;
       const blob = await ui.capture.grab().catch(() => null);
@@ -601,6 +710,7 @@ export function mountLive({ settings, translate, speak, sheet, onSettings, onExi
       }
     }
     clearPicture();
+    paintOverlay([]);
     el.live.dataset.idle = 'false';
     el.line.hidden = true;
     el.source.hidden = true;
